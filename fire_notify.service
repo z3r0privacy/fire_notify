@@ -1,0 +1,22 @@
+[Unit]
+Description=GPIO button notification service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=fire-notify
+Group=fire-notify
+SupplementaryGroups=gpio
+RuntimeDirectory=fire_notify
+RuntimeDirectoryMode=0700
+Environment=LG_WD=/run/fire_notify
+WorkingDirectory=/opt/fire_notify
+ExecStart=/usr/bin/python3 -u /opt/fire_notify/fire_notify.py
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
