@@ -12,7 +12,7 @@ RuntimeDirectory=fire_notify
 RuntimeDirectoryMode=0700
 Environment=LG_WD=/run/fire_notify
 WorkingDirectory=/opt/fire_notify
-ExecStart=/usr/bin/python3 -u /opt/fire_notify/fire_notify.py
+ExecStart=/opt/fire_notify/.venv/bin/python -u /opt/fire_notify/fire_notify.py
 Restart=on-failure
 RestartSec=5
 KillSignal=SIGTERM

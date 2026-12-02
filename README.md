@@ -37,26 +37,31 @@ not send another. Both notification types remain configurable per button.
 
 ## Running
 
-On Raspberry Pi OS, install the GPIO backend and dependencies:
+On Raspberry Pi OS, run these commands from the repository directory. Install
+the native GPIO backend through `apt`, then install the project dependencies
+from `requirements.txt` in a virtual environment:
 
 ```sh
 sudo apt update
-sudo apt install python3-gpiozero python3-lgpio python3-requests
-python3 fire_notify.py --test
+sudo apt install python3-venv python3-lgpio
+python3 -m venv --system-site-packages .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python fire_notify.py --test
 ```
 
-Run commands from the repository directory. The user running the program must
-have GPIO access (normally provided by membership in the `gpio` group on
-Raspberry Pi OS). For a virtual environment, create it with
-`python3 -m venv --system-site-packages .venv` so the system GPIO backend remains
-available, then install `requirements.txt` inside it.
+`--system-site-packages` makes the `apt`-installed `lgpio` backend available
+inside the virtual environment. Activate the environment with
+`. .venv/bin/activate` in each new shell before running the script. The user
+running the program must have GPIO access (normally provided by membership in
+the `gpio` group on Raspberry Pi OS).
 
 Test mode logs presses and releases with their BCM GPIO number without
 sending messages. After checking both buttons, edit `config.ini` with your
 notification credentials, destinations, and messages, then run:
 
 ```sh
-python3 fire_notify.py
+python fire_notify.py
 ```
 
 Press Ctrl+C to exit either mode; GPIO resources are released on exit.
@@ -65,8 +70,10 @@ Press Ctrl+C to exit either mode; GPIO resources are released on exit.
 
 The example `fire_notify.service` runs as a dedicated, unprivileged user with
 GPIO access. It expects the script and configuration in `/opt/fire_notify` and
-uses the system Python and packages installed above. If using a virtual
-environment or another location, adjust `ExecStart` and `WorkingDirectory`.
+uses a virtual environment at `/opt/fire_notify/.venv`, created below with
+access to the system `lgpio` backend installed above. No shell activation is
+needed for systemd: `ExecStart` selects the virtual environment's Python
+directly. If using another location, adjust `ExecStart` and `WorkingDirectory`.
 The unit also provides a writable runtime directory for lgpio notification pipes
 without giving the service write access to its application or configuration.
 
@@ -77,7 +84,10 @@ repository directory (installing the configuration replaces any existing copy):
 sudo useradd --system --user-group --no-create-home --groups gpio fire-notify
 sudo install -d -m 755 /opt/fire_notify
 sudo install -m 644 fire_notify.py /opt/fire_notify/fire_notify.py
+sudo install -m 644 requirements.txt /opt/fire_notify/requirements.txt
 sudo install -o root -g fire-notify -m 640 config.ini /opt/fire_notify/config.ini
+sudo python3 -m venv --system-site-packages /opt/fire_notify/.venv
+sudo /opt/fire_notify/.venv/bin/python -m pip install -r /opt/fire_notify/requirements.txt
 sudo install -m 644 fire_notify.service /etc/systemd/system/fire_notify.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now fire_notify.service
